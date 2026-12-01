@@ -1,13 +1,15 @@
 import AppKit
 import ImageIO
 
-/// What a row shows for an image or file entry. Worked out once when the entry is
-/// recorded, so drawing a row never decodes a full-size image.
+/// What a row shows for an image, file, or link entry. Worked out once when the entry
+/// is recorded, so drawing a row never decodes a full-size image.
 struct ClipPreview {
     var thumbnail: CGImage?
     /// The image's size in pixels, such as "1920 × 1080".
     var dimensions: String?
     var fileIcon: NSImage?
+    /// The icon of a link's website.
+    var websiteIcon: CGImage?
 }
 
 /// Reads a small version of an image, and its size, without keeping the full bitmap.

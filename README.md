@@ -45,7 +45,11 @@ app that looks for the text cursor. They have not been tested with ClipStack.
 
 - History is held in memory only. Quitting or restarting clears it.
 - The position of your latest click is also held in memory, to help place the list.
-- Nothing is sent over the network.
+- Clipboard content is never uploaded. The one use of the network is website icons:
+  when you copy a link, ClipStack asks that site for its front page and icon, so the
+  site sees a visit from your internet address. The link's path and query are not
+  sent, and addresses on your local network are skipped. To stop all requests, turn off
+  **Show Website Icons** in the menu bar.
 - Copies that password managers mark as private are not recorded.
 
 ## Build

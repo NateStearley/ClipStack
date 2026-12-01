@@ -11,12 +11,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private lazy var picker = PickerController(store: store, monitor: monitor)
     private var statusItem: NSStatusItem?
     private var hotKey: HotKey?
+    private let websiteIconsKey = "showWebsiteIcons"
+    private var showsWebsiteIcons: Bool { UserDefaults.standard.bool(forKey: websiteIconsKey) }
 
     public override init() {
         super.init()
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        // On unless the user has switched it off.
+        UserDefaults.standard.register(defaults: [websiteIconsKey: true])
+        if showsWebsiteIcons { store.favicons = FaviconLoader() }
         monitor.start()
 
         hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in
@@ -88,6 +93,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
         let clear = add(to: menu, "Clear History", #selector(clearHistory), symbol: "trash")
         if store.items.isEmpty { clear.action = nil }
+        let icons = add(
+            to: menu, "Show Website Icons", #selector(toggleWebsiteIcons), symbol: "globe"
+        )
+        icons.state = showsWebsiteIcons ? .on : .off
+        icons.toolTip = "Asks each copied link's website for its icon. The link itself is not opened."
         let login = add(to: menu, "Start at Login", #selector(toggleStartAtLogin), symbol: "power")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
@@ -118,6 +128,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func clearHistory() {
         store.clear()
+    }
+
+    @objc private func toggleWebsiteIcons() {
+        let show = !showsWebsiteIcons
+        UserDefaults.standard.set(show, forKey: websiteIconsKey)
+        store.favicons = show ? FaviconLoader() : nil
     }
 
     @objc private func openAccessibilitySettings() {

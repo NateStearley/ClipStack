@@ -15,11 +15,15 @@ public nonisolated struct ClipItem: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let kind: Kind
     public let contents: [Representations]
+    /// The web address, if the entry is exactly one. Worked out once, because rows
+    /// ask for it every time they are drawn.
+    public let linkURL: URL?
 
     public init(id: UUID = UUID(), kind: Kind, contents: [Representations]) {
         self.id = id
         self.kind = kind
         self.contents = contents
+        linkURL = Self.linkURL(in: kind)
     }
 
     /// A plain text entry, with no extra formatting.
@@ -32,6 +36,14 @@ public nonisolated struct ClipItem: Identifiable, Equatable, Sendable {
         contents.reduce(0) { total, representations in
             representations.values.reduce(total) { $0 + $1.count }
         }
+    }
+
+    private static func linkURL(in kind: Kind) -> URL? {
+        guard case .text(let text) = kind, text.utf8.count <= 2_000 else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("https://") || trimmed.hasPrefix("http://"),
+              !trimmed.contains(where: \.isWhitespace) else { return nil }
+        return URL(string: trimmed)
     }
 
     /// The text to paste when the user asks for no formatting. `nil` for images.

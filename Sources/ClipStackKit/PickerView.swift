@@ -200,7 +200,22 @@ private struct ClipRow: View {
     private var icon: some View {
         switch item.kind {
         case .text:
-            symbol(isLink ? "link" : "text.alignleft")
+            if let websiteIcon = preview?.websiteIcon {
+                Image(decorative: websiteIcon, scale: 1)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .frame(width: 20, height: 20)
+                    .frame(width: 32, height: 32)
+                    // A tile keeps dark and see-through icons visible on the glass.
+                    .background(
+                        .white.opacity(0.85),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+            } else {
+                symbol(isLink ? "link" : "text.alignleft")
+            }
         case .image:
             if let thumbnail = preview?.thumbnail {
                 Image(decorative: thumbnail, scale: 1)
@@ -263,11 +278,5 @@ private struct ClipRow: View {
         .lineLimit(1)
     }
 
-    /// Whether the entry is a single web address.
-    private var isLink: Bool {
-        guard case .text(let text) = item.kind, text.utf8.count <= 2_000 else { return false }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (trimmed.hasPrefix("https://") || trimmed.hasPrefix("http://"))
-            && !trimmed.contains(where: \.isWhitespace)
-    }
+    private var isLink: Bool { item.linkURL != nil }
 }

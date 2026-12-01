@@ -1,7 +1,8 @@
 # ClipStack
 
 Windows-style clipboard history for the Mac. Press **⇧⌘V** and a small list opens
-above your text cursor.
+below your text cursor,
+or above it when there isn't room.
 
 | Key           | Action                          |
 | ------------- | ------------------------------- |
@@ -16,6 +17,9 @@ above your text cursor.
 
 It keeps the last 25 copies (text, formatted text, images, and files).
 
+On macOS 26 and later the list uses Liquid Glass. macOS 14 and 15 show their standard
+frosted popover material instead.
+
 ## Install
 
 1. Open `ClipStack.dmg` and drag ClipStack into Applications.
@@ -27,9 +31,20 @@ It keeps the last 25 copies (text, formatted text, images, and files).
 
 To have it start automatically, choose **Start at Login** from the menu bar icon.
 
+## Apps that need a setting
+
+These come from the notes of [Cotypist](https://cotypist.app/compatibility), another
+app that looks for the text cursor. They have not been tested with ClipStack.
+
+- **Google Docs:** in **Tools → Accessibility**, turn on screen reader support and
+  braille support.
+- **Arc and Dia:** turn on **Text Metrics** at `chrome://accessibility`.
+- **Google Slides** does not share the cursor position.
+
 ## Privacy
 
 - History is held in memory only. Quitting or restarting clears it.
+- The position of your latest click is also held in memory, to help place the list.
 - Nothing is sent over the network.
 - Copies that password managers mark as private are not recorded.
 
@@ -45,7 +60,9 @@ swift test
 ./scripts/build-app.sh
 ```
 
-The app and disk image are written to `dist/`.
+The app and disk image are written to `dist/`. Use the script to try the app: it records
+the current SDK version in the binary, which macOS requires before it will draw Liquid
+Glass. A plain `swift build` or `swift run` does not.
 
 ## Releasing to other people
 
@@ -78,9 +95,34 @@ keystroke to other apps.
 
 - ⇧⌘V is "Paste and Match Style" in some apps. While ClipStack is running it takes
   over that shortcut; use ⇧⌘V then ⇧Return for the same result.
-- Some apps don't report where the text cursor is. The list then opens by the text
-  field or the mouse pointer.
+- Not every app reports where the text cursor is. ClipStack uses the first of these
+  that works, and never the current mouse position:
+
+  1. The cursor, as reported by the app (several methods).
+  2. An estimate from the position of the surrounding text.
+  3. A short text field.
+  4. Where you last clicked inside the text area or window.
+  5. The middle of the text area or window.
+
+  When only 4 or 5 is available, it asks again for up to half a second before opening,
+  because some apps are slow to answer. Estimating may read the length of text on
+  screen; the text itself is not kept or logged.
+
+  To see which one was used in each app:
+
+  ```bash
+  /usr/bin/log show --last 10m --predicate 'subsystem == "ClipStack"'
+  ```
 - Shortcut keys follow the QWERTY positions, so layouts such as Dvorak need changes
   in `HotKey` and `Paster`.
-- Unsigned (local) builds get a new signature each time. After rebuilding, remove
-  ClipStack from the Accessibility list and add it again.
+- Unsigned (local) builds get a new signature each time, and macOS then ignores the
+  Accessibility permission you gave the earlier build, even though the switch still
+  looks on. After rebuilding, clear the old entry and allow the app again:
+
+  ```bash
+  tccutil reset Accessibility app.clipstack.ClipStack
+  ```
+
+  To avoid this, create a free **Apple Development** certificate (Xcode → Settings →
+  Accounts → add your Apple ID → Manage Certificates → **+**). The build script finds
+  and uses it, and the permission then survives rebuilds.

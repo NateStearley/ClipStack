@@ -198,24 +198,54 @@ struct PanelPlacementTests {
     let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
     let size = CGSize(width: 300, height: 200)
 
-    @Test func opensAboveTheCursor() {
-        let caret = CGRect(x: 400, y: 300, width: 0, height: 18)
-        let origin = PanelPlacement.origin(panelSize: size, anchor: caret, visibleFrame: screen)
-        #expect(origin.y == caret.maxY + 8)
+    private func origin(_ anchor: PickerAnchor) -> CGPoint {
+        PanelPlacement.origin(panelSize: size, anchor: anchor, visibleFrame: screen)
     }
 
-    @Test func opensBelowWhenThereIsNoRoomAbove() {
-        let caret = CGRect(x: 400, y: 760, width: 0, height: 18)
-        let origin = PanelPlacement.origin(panelSize: size, anchor: caret, visibleFrame: screen)
-        #expect(origin.y + size.height == caret.minY - 8)
+    @Test func opensDirectlyBelowTheCursor() {
+        let cursor = CGRect(x: 400, y: 500, width: 0, height: 18)
+        let origin = origin(.text(cursor))
+        #expect(origin.y + size.height == cursor.minY - 6)
+        #expect(origin.x == cursor.minX - 16)
+    }
+
+    @Test func opensAboveWhenThereIsNoRoomBelow() {
+        let cursor = CGRect(x: 400, y: 40, width: 0, height: 18)
+        #expect(origin(.text(cursor)).y == cursor.maxY + 6)
+    }
+
+    @Test func picksTheRoomierSideWhenNeitherFits() {
+        let short = CGRect(x: 0, y: 0, width: 1000, height: 300)
+        let low = CGRect(x: 400, y: 80, width: 0, height: 18)
+        let origin = PanelPlacement.origin(panelSize: size, anchor: .text(low), visibleFrame: short)
+        // More room above, so it is pushed to the top edge.
+        #expect(origin.y == short.maxY - size.height)
+    }
+
+    @Test func centersOnALargeAreaOrTheScreen() {
+        let window = CGRect(x: 100, y: 100, width: 600, height: 400)
+        #expect(origin(.area(window)) == CGPoint(x: 250, y: 200))
+        #expect(origin(.unknown) == CGPoint(x: 350, y: 300))
     }
 
     @Test(arguments: [CGPoint(x: -50, y: -50), CGPoint(x: 999, y: 799), CGPoint(x: 999, y: 0)])
     func staysOnScreen(point: CGPoint) {
-        let origin = PanelPlacement.origin(
-            panelSize: size, anchor: CGRect(origin: point, size: .zero), visibleFrame: screen
-        )
+        let origin = origin(.text(CGRect(origin: point, size: .zero)))
         #expect(screen.contains(CGRect(origin: origin, size: size)))
+    }
+
+    @Test func rejectsRectanglesThatCannotBeTheCursor() {
+        let field = CGRect(x: 100, y: 100, width: 400, height: 30)
+        func plausible(_ rect: CGRect) -> Bool {
+            PanelPlacement.isPlausibleCursor(rect, inElement: field)
+        }
+        #expect(plausible(CGRect(x: 150, y: 106, width: 0, height: 18)))
+        // Empty, as some apps answer when they don't know.
+        #expect(!plausible(CGRect(x: 0, y: 900, width: 0, height: 0)))
+        // Far from the field that has focus.
+        #expect(!plausible(CGRect(x: 0, y: 800, width: 0, height: 18)))
+        // The size of a whole page.
+        #expect(!plausible(CGRect(x: 100, y: 100, width: 400, height: 900)))
     }
 
     @Test func flipsAccessibilityCoordinates() {

@@ -1,100 +1,249 @@
 import AppKit
 import ApplicationServices
+import os
 
-/// Finds where the user is typing, using the Accessibility API.
+/// Connects `CursorFinder` to the running apps through the Accessibility API.
 enum CaretLocator {
-    /// The text cursor's rectangle in AppKit coordinates. Falls back to the focused
-    /// text field, then to the mouse pointer, for apps that don't report a cursor.
-    static func anchorRect() -> CGRect {
-        if AXIsProcessTrusted(), let rect = accessibilityRect(),
-           let primary = NSScreen.screens.first {
-            let converted = PanelPlacement.appKitRect(
-                fromAccessibility: rect,
-                primaryScreenHeight: primary.frame.height
-            )
-            if NSScreen.screens.contains(where: { $0.frame.intersects(converted.insetBy(dx: -1, dy: -1)) }) {
-                return converted
-            }
+    private static let log = Logger(subsystem: "ClipStack", category: "placement")
+
+    /// Where the user last clicked in another app, in AppKit coordinates.
+    private static var lastClick: (location: CGPoint, time: Date)?
+    private static var clickMonitor: Any?
+
+    /// Browsers built on Chromium, matched by the start of their bundle identifier so
+    /// that beta and canary versions count too.
+    private static let chromiumBrowsers = [
+        "com.google.Chrome", "org.chromium.Chromium", "com.microsoft.edgemac",
+        "com.brave.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera",
+        "company.thebrowser.",  // Arc and Dia
+    ]
+
+    /// How long one request may wait for another app to answer.
+    fileprivate static let messagingTimeout: Float = 0.25
+    /// A request that fails after this long ran into the timeout: the app is stuck.
+    fileprivate static let stuckAfter: Duration = .milliseconds(200)
+
+    /// Remembers clicks, for apps that don't report their text cursor. Only the latest
+    /// position is held, in memory. Watching mouse clicks needs no extra permission.
+    static func startTrackingClicks() {
+        guard clickMonitor == nil else { return }
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { _ in
+            MainActor.assumeIsolated { lastClick = (NSEvent.mouseLocation, Date()) }
         }
-        return CGRect(origin: NSEvent.mouseLocation, size: .zero)
     }
 
-    private static func accessibilityRect() -> CGRect? {
+    /// Asks an app to describe its text to Accessibility. Chromium browsers and Electron
+    /// apps only do so when asked, and need a moment, so call this as soon as an app
+    /// comes to the front.
+    /// - Returns: `false` if the app didn't answer in time.
+    @discardableResult
+    static func prepare(_ app: NSRunningApplication) -> Bool {
+        guard AXIsProcessTrusted() else { return true }
+        let element = application(app)
+        // Electron's switch.
+        let start = ContinuousClock.now
+        AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        // A stuck app won't answer the next request either.
+        guard ContinuousClock.now - start < stuckAfter else { return false }
+
+        // Chromium's switch, the one screen readers use. Only browsers get it, because
+        // in other apps it can disturb how windows move and resize.
+        if let identifier = app.bundleIdentifier,
+           chromiumBrowsers.contains(where: identifier.hasPrefix) {
+            AXUIElementSetAttributeValue(
+                element, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue
+            )
+        }
+        return true
+    }
+
+    /// Where to put the picker, in AppKit coordinates. See `CursorFinder` for the order
+    /// of preference. The current mouse position is never used.
+    ///
+    /// If only a rough position is available at first, this asks again for a fraction of
+    /// a second, because some apps are slow to describe their text.
+    static func anchor() async -> PickerAnchor {
+        let app = NSWorkspace.shared.frontmostApplication
+        let name = app?.bundleIdentifier ?? "unknown"
+        guard AXIsProcessTrusted() else {
+            log.notice("Anchor: no Accessibility permission in \(name, privacy: .public)")
+            return .unknown
+        }
+        guard let primaryHeight = NSScreen.screens.first?.frame.height else { return .unknown }
+
+        // Accessibility and AppKit differ only in which way y grows, so this goes both ways.
+        func flipped(_ rect: CGRect) -> CGRect {
+            PanelPlacement.appKitRect(fromAccessibility: rect, primaryScreenHeight: primaryHeight)
+        }
+
+        // An old click says little about where the cursor is now.
+        let click = lastClick.flatMap { click in
+            click.time.timeIntervalSinceNow > -300
+                ? flipped(CGRect(origin: click.location, size: .zero)).origin
+                : nil
+        }
+
+        var finder = CursorFinder<SystemNode>()
+        finder.isOnScreen = { rect in
+            let converted = flipped(rect).insetBy(dx: -1, dy: -1)
+            return NSScreen.screens.contains { $0.frame.intersects(converted) }
+        }
+
+        let (result, attempts) = await retrying(
+            after: [.milliseconds(40), .milliseconds(80), .milliseconds(160)],
+            budget: .milliseconds(500),
+            attempt: { look(in: app, using: finder, lastClick: click) },
+            isSettled: { $0.precision != .rough }
+        )
+
+        // Records which method worked, never any text, to diagnose apps that misbehave.
+        log.notice(
+            "Anchor: \(result.method, privacy: .public) in \(name, privacy: .public), attempts \(attempts)"
+        )
+        if let missing = result.missingCursor {
+            log.notice("No cursor: \(missing, privacy: .public)")
+        }
+
+        return switch result.anchor {
+        case .text(let rect): .text(flipped(rect))
+        case .area(let rect): .area(flipped(rect))
+        case .unknown: .unknown
+        }
+    }
+
+    private static func look(
+        in app: NSRunningApplication?,
+        using finder: CursorFinder<SystemNode>,
+        lastClick: CGPoint?
+    ) -> CursorFinder<SystemNode>.Result {
         let system = AXUIElementCreateSystemWide()
         // Don't let an unresponsive app delay the picker.
-        AXUIElementSetMessagingTimeout(system, 0.25)
+        AXUIElementSetMessagingTimeout(system, messagingTimeout)
+        let patience = Patience()
+        if let app, !prepare(app) { patience.isSpent = true }
 
-        // Electron apps only build their accessibility tree when asked to.
-        if let app = NSWorkspace.shared.frontmostApplication {
-            let element = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(element, 0.25)
-            AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        }
+        let appNode = app.map { SystemNode(element: application($0), patience: patience) }
+        // Some apps only answer when asked directly rather than system-wide.
+        let focused = SystemNode(element: system, patience: patience)
+            .value("AXFocusedUIElement") as? SystemNode
+            ?? appNode?.value("AXFocusedUIElement") as? SystemNode
+        let window = appNode?.value("AXFocusedWindow") as? SystemNode
 
-        guard let focused = element(system, kAXFocusedUIElementAttribute) else { return nil }
-        if let caret = caretRect(in: focused) { return caret }
-
-        // A small focused element is probably the text field itself. A large one
-        // (a whole document or web page) says nothing about where the cursor is.
-        if let frame = frame(of: focused), frame.height <= 120 { return frame }
-        return nil
+        return finder.find(focused: focused, window: window, lastClick: lastClick)
     }
 
-    private static func caretRect(in element: AXUIElement) -> CGRect? {
-        guard let value = axValue(element, kAXSelectedTextRangeAttribute) else { return nil }
-        var selection = CFRange()
-        guard AXValueGetValue(value, .cfRange, &selection) else { return nil }
-
-        if let rect = bounds(of: selection, in: element), rect.height > 0 { return rect }
-
-        // Many apps give no size for an empty selection, so measure the
-        // character before the cursor and use its right edge.
-        guard selection.location > 0 else { return nil }
-        let previous = CFRange(location: selection.location - 1, length: 1)
-        guard let rect = bounds(of: previous, in: element), rect.height > 0 else { return nil }
-        return CGRect(x: rect.maxX, y: rect.minY, width: 0, height: rect.height)
+    private static func application(_ app: NSRunningApplication) -> AXUIElement {
+        let element = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        return element
     }
+}
 
-    private static func bounds(of range: CFRange, in element: AXUIElement) -> CGRect? {
-        var range = range
-        guard let parameter = AXValueCreate(.cfRange, &range) else { return nil }
+/// Shared by every element in one lookup. Once a request to the app times out, the
+/// rest answer `nil` at once, so a stuck app costs one timeout rather than one each.
+private final class Patience {
+    var isSpent = false
+}
+
+/// A real interface element, converting between Accessibility's types and Swift's.
+private struct SystemNode: AccessibilityNode {
+    let element: AXUIElement
+    let patience: Patience
+
+    func value(_ attribute: String) -> Any? {
         var result: CFTypeRef?
-        let status = AXUIElementCopyParameterizedAttributeValue(
-            element, kAXBoundsForRangeParameterizedAttribute as CFString, parameter, &result
-        )
-        guard status == .success, let result, CFGetTypeID(result) == AXValueGetTypeID() else {
+        guard ask({ AXUIElementCopyAttributeValue(element, attribute as CFString, &result) }),
+              let result else { return nil }
+        return swiftValue(result)
+    }
+
+    func value(_ attribute: String, for parameter: Any) -> Any? {
+        guard let parameter = Self.accessibilityValue(parameter) else { return nil }
+        var result: CFTypeRef?
+        guard ask({
+            AXUIElementCopyParameterizedAttributeValue(
+                element, attribute as CFString, parameter, &result
+            )
+        }), let result else { return nil }
+        return swiftValue(result)
+    }
+
+    func read(_ attributes: [String]) -> [Any?] {
+        var result: CFArray?
+        guard ask({
+            AXUIElementCopyMultipleAttributeValues(
+                element, attributes as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &result
+            )
+        }), let result, case let list = result as NSArray as [AnyObject],
+            list.count == attributes.count
+        else {
+            // Not every app answers a combined request.
+            return attributes.map(value)
+        }
+        return list.map { item -> Any? in
+            // An attribute the element lacks comes back as an error in its place.
+            if item is NSNull { return nil }
+            if CFGetTypeID(item) == AXValueGetTypeID(),
+               AXValueGetType(item as! AXValue) == .axError { return nil }
+            return swiftValue(item)
+        }
+    }
+
+    /// Makes a request unless the app has already shown it isn't answering.
+    /// - Returns: Whether the request succeeded.
+    private func ask(_ request: () -> AXError) -> Bool {
+        guard !patience.isSpent else { return false }
+        let start = ContinuousClock.now
+        let status = request()
+        if status == .cannotComplete, ContinuousClock.now - start >= CaretLocator.stuckAfter {
+            patience.isSpent = true
+        }
+        return status == .success
+    }
+
+    private func swiftValue(_ value: CFTypeRef) -> Any {
+        switch CFGetTypeID(value) {
+        case AXUIElementGetTypeID():
+            return SystemNode(element: value as! AXUIElement, patience: patience)
+        case CFArrayGetTypeID():
+            return (value as! [CFTypeRef]).map(swiftValue)
+        case CFBooleanGetTypeID():
+            return CFBooleanGetValue((value as! CFBoolean))
+        case CFNumberGetTypeID():
+            return (value as! NSNumber).intValue
+        case CFStringGetTypeID():
+            return value as! String
+        case AXValueGetTypeID():
+            return Self.unwrap(value as! AXValue) ?? value
+        default:
+            // Text markers and marker ranges are opaque.
+            return value
+        }
+    }
+
+    private static func unwrap(_ value: AXValue) -> Any? {
+        switch AXValueGetType(value) {
+        case .cgRect:
+            var rect = CGRect.zero
+            return AXValueGetValue(value, .cgRect, &rect) ? rect : nil
+        case .cgPoint:
+            var point = CGPoint.zero
+            return AXValueGetValue(value, .cgPoint, &point) ? point : nil
+        case .cgSize:
+            var size = CGSize.zero
+            return AXValueGetValue(value, .cgSize, &size) ? size : nil
+        case .cfRange:
+            var range = CFRange()
+            return AXValueGetValue(value, .cfRange, &range) ? range : nil
+        default:
             return nil
         }
-        var rect = CGRect.zero
-        guard AXValueGetValue(result as! AXValue, .cgRect, &rect) else { return nil }
-        return rect
     }
 
-    private static func frame(of element: AXUIElement) -> CGRect? {
-        guard let positionValue = axValue(element, kAXPositionAttribute),
-              let sizeValue = axValue(element, kAXSizeAttribute) else { return nil }
-        var position = CGPoint.zero
-        var size = CGSize.zero
-        guard AXValueGetValue(positionValue, .cgPoint, &position),
-              AXValueGetValue(sizeValue, .cgSize, &size) else { return nil }
-        return CGRect(origin: position, size: size)
-    }
-
-    private static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-        var value: CFTypeRef?
-        let status = AXUIElementCopyAttributeValue(element, name as CFString, &value)
-        return status == .success ? value : nil
-    }
-
-    private static func element(_ element: AXUIElement, _ name: String) -> AXUIElement? {
-        guard let value = attribute(element, name),
-              CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return (value as! AXUIElement)
-    }
-
-    private static func axValue(_ element: AXUIElement, _ name: String) -> AXValue? {
-        guard let value = attribute(element, name),
-              CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
-        return (value as! AXValue)
+    private static func accessibilityValue(_ value: Any) -> CFTypeRef? {
+        if var range = value as? CFRange { return AXValueCreate(.cfRange, &range) }
+        if let number = value as? Int { return number as CFNumber }
+        if let list = value as? [Any] { return list.map { $0 as AnyObject } as CFArray }
+        return value as AnyObject
     }
 }

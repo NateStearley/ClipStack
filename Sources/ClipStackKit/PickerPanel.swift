@@ -26,16 +26,37 @@ final class PickerPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
+    /// Shows `view` on a Liquid Glass background, or on the frosted material that
+    /// macOS 14 and 15 use for their own popovers.
     func setRootView(_ view: some View) {
+        let host = NSHostingView(rootView: view)
+        // The panel decides its own size.
+        host.sizingOptions = []
+
+        if #available(macOS 26, *) {
+            let glass = NSGlassEffectView()
+            glass.style = .regular
+            glass.cornerRadius = PickerMetrics.cornerRadius
+            glass.contentView = host
+            // The glass shades slightly past its rounded edge, which would show as
+            // square corners. Clipping it lets the window shadow follow the curve.
+            glass.wantsLayer = true
+            glass.layer?.cornerRadius = PickerMetrics.cornerRadius
+            glass.layer?.cornerCurve = .continuous
+            glass.layer?.masksToBounds = true
+            contentView = glass
+        } else {
+            contentView = Self.frostedBackground(containing: host)
+        }
+    }
+
+    private static func frostedBackground(containing host: NSView) -> NSView {
         let background = NSVisualEffectView()
         background.material = .popover
         background.blendingMode = .behindWindow
         background.state = .active
-        background.maskImage = Self.roundedMask(radius: 12)
+        background.maskImage = roundedMask(radius: PickerMetrics.cornerRadius)
 
-        let host = NSHostingView(rootView: view)
-        // The panel decides its own size.
-        host.sizingOptions = []
         host.translatesAutoresizingMaskIntoConstraints = false
         background.addSubview(host)
         NSLayoutConstraint.activate([
@@ -44,7 +65,7 @@ final class PickerPanel: NSPanel {
             host.topAnchor.constraint(equalTo: background.topAnchor),
             host.bottomAnchor.constraint(equalTo: background.bottomAnchor),
         ])
-        contentView = background
+        return background
     }
 
     override func sendEvent(_ event: NSEvent) {

@@ -5,6 +5,8 @@ final class PickerController {
     let model: PickerModel
     let panel = PickerPanel()
     private let monitor: ClipboardMonitor
+    /// Set while the cursor is being located, before the panel appears.
+    private var opening: Task<Void, Never>?
 
     init(store: HistoryStore, monitor: ClipboardMonitor) {
         model = PickerModel(store: store)
@@ -20,30 +22,54 @@ final class PickerController {
     }
 
     func toggle() {
-        panel.isVisible ? close() : show()
+        panel.isVisible || opening != nil ? close() : show()
     }
 
+    /// Locates the cursor, then opens the picker there.
     func show() {
+        opening?.cancel()
+        opening = Task { [weak self] in
+            // The cursor is located before the panel takes the keyboard.
+            let anchor = await CaretLocator.anchor()
+            guard !Task.isCancelled, let self else { return }
+            opening = nil
+            present(at: anchor)
+        }
+    }
+
+    private func present(at anchor: PickerAnchor) {
         monitor.poll()
         model.reset()
-        model.notice = Paster.isAllowed ? nil : "Allow Accessibility access to paste automatically"
+        model.notice = Paster.isAllowed ? nil : "Allow Accessibility to paste and find your cursor"
 
-        // Locate the cursor before the panel takes the keyboard.
-        let anchor = CaretLocator.anchorRect()
         let size = CGSize(
-            width: PickerView.width,
-            height: PickerView.height(forItemCount: model.store.items.count)
+            width: PickerMetrics.width,
+            height: PickerMetrics.height(forItemCount: model.store.items.count)
         )
-        let screen = NSScreen.screens.first { $0.frame.contains(anchor.origin) } ?? NSScreen.main
-        let origin = screen.map {
+        let origin = screen(for: anchor).map {
             PanelPlacement.origin(panelSize: size, anchor: anchor, visibleFrame: $0.visibleFrame)
-        } ?? anchor.origin
+        } ?? .zero
 
         panel.setFrame(CGRect(origin: origin, size: size), display: true)
         panel.makeKeyAndOrderFront(nil)
+        // The shadow follows the rounded shape, which depends on the new size.
+        panel.invalidateShadow()
+    }
+
+    /// The screen holding the anchor, or the one with the active window.
+    private func screen(for anchor: PickerAnchor) -> NSScreen? {
+        switch anchor {
+        case .text(let rect), .area(let rect):
+            let middle = CGPoint(x: rect.midX, y: rect.midY)
+            return NSScreen.screens.first { $0.frame.contains(middle) } ?? NSScreen.main
+        case .unknown:
+            return NSScreen.main
+        }
     }
 
     func close() {
+        opening?.cancel()
+        opening = nil
         guard panel.isVisible else { return }
         panel.orderOut(nil)
     }

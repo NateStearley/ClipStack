@@ -29,7 +29,11 @@ public enum PasteboardCodec {
         var byteCount = 0
         for item in items {
             var representations: ClipItem.Representations = [:]
-            for type in keptTypes where item.types.contains(type) {
+            let types = Set(item.types)
+            for type in keptTypes where types.contains(type) {
+                // A TIFF beside a PNG is the same picture again, uncompressed and
+                // several times larger. Reading it can also make the source app render it.
+                if type == .tiff, types.contains(.png) { continue }
                 guard let data = item.data(forType: type) else { continue }
                 byteCount += data.count
                 guard byteCount <= maximumByteCount else { return nil }

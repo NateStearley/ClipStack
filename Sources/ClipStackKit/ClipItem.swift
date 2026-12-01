@@ -27,6 +27,13 @@ public nonisolated struct ClipItem: Identifiable, Equatable, Sendable {
         self.init(kind: .text(text), contents: [[.string: Data(text.utf8)]])
     }
 
+    /// How much memory the entry's data takes up.
+    public var byteCount: Int {
+        contents.reduce(0) { total, representations in
+            representations.values.reduce(total) { $0 + $1.count }
+        }
+    }
+
     /// The text to paste when the user asks for no formatting. `nil` for images.
     public var plainText: String? {
         switch kind {

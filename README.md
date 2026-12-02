@@ -52,22 +52,6 @@ app that looks for the text cursor. They have not been tested with ClipStack.
   **Show Website Icons** in the menu bar.
 - Copies that password managers mark as private are not recorded.
 
-## Build
-
-Requires macOS 14 or later and Xcode 26 or later.
-
-```bash
-swift test
-```
-
-```bash
-./scripts/build-app.sh
-```
-
-The app and disk image are written to `dist/`. Use the script to try the app: it records
-the current SDK version in the binary, which macOS requires before it will draw Liquid
-Glass. A plain `swift build` or `swift run` does not.
-
 ## Releasing to other people
 
 macOS blocks downloaded apps that Apple hasn't notarized. To ship a release you need

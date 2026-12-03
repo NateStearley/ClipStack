@@ -1,5 +1,9 @@
 # ClipStack
 
+Windows did something right for a change. Miss the windows style clipboard history when using your Mac? No longer!
+
+<img width="480" height="480" alt="image" src="https://github.com/user-attachments/assets/b12d9974-d0b6-44b3-8e12-8da28ecf02c4" />
+
 Windows-style clipboard history for the Mac. Press **⇧⌘V** to open clipboard history
 
 | Key           | Action                          |

@@ -9,7 +9,7 @@
     <key>CFBundleExecutable</key>
     <string>ClipStack</string>
     <key>CFBundleIdentifier</key>
-    <string>app.clipstack.ClipStack</string>
+    <string>io.github.natestearley.ClipStack</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleIconFile</key>

@@ -43,7 +43,7 @@ To have it start automatically, choose **Start at Login** from the menu bar icon
 - History is held in memory only. Quitting or restarting clears it.
 - The position of your latest click is also held in memory, to help place the list.
 - Clipboard content is never uploaded. The one use of the network is website icons:
-  when you copy a link, ClipStack asks that site for its front page and icon, so the
+  when you copy a link, ClipStack asks that site for its icon, so the
   site sees a visit from your internet address. The link's path and query are not
   sent, and addresses on your local network are skipped. To stop all requests, turn off
   **Show Website Icons** in the menu bar.

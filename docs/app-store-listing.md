@@ -29,22 +29,9 @@ Copy now, paste later. Sill keeps your last 25 copies within reach, so the thing
 
 Press Shift-Command-V in any app and your clipboard history opens right at your text cursor. Choose an entry and Sill pastes it into the app you're using, without leaving the keyboard.
 
-KEEPS WHAT YOU COPY
-• Plain text, formatted text, images, and files
-• Website icons beside copied links, so they're easy to spot
-• Your last 25 copies, newest first
+Sill keeps plain text, formatted text, images, and files, newest first, and shows each website's icon beside copied links so they're easy to spot. It finds your text cursor in native apps, web browsers, and editors alike.
 
-FAST FROM THE KEYBOARD
-• Shift-Command-V: open or close the history
-• Up and Down arrows: move through entries
-• Return: paste the selected entry
-• Shift-Return: paste it without formatting
-• Command-1 to Command-9: paste an entry directly
-• Delete: remove an entry
-• Escape: close
-
-OPENS WHERE YOU'RE WORKING
-Sill finds your text cursor and opens beside it, in native apps, web browsers, and editors alike.
+Move through your history with the arrow keys and press Return to paste. Shift-Return pastes without formatting, Command-1 to Command-9 paste an entry directly, Delete removes one, and Escape closes the history.
 
 PRIVATE BY DESIGN
 • Your history is kept in memory only, never saved to disk, and never uploaded

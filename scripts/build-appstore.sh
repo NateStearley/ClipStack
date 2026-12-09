@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds dist/AppStore/ClipStack.pkg, the Mac App Store version, ready to upload with
+# Builds dist/AppStore/Sill.pkg, the Mac App Store version, ready to upload with
 # Apple's Transporter app.
 #
-# The App Store version runs in the App Sandbox (Resources/ClipStack-AppStore.entitlements)
+# The App Store version runs in the App Sandbox (Resources/Sill-AppStore.entitlements)
 # and is compiled with APP_STORE defined, so `#if APP_STORE` marks code for it alone.
 #
 # You need, from an Apple Developer Program membership:
@@ -38,8 +38,8 @@ SIGN_IDENTITY="${SIGN_IDENTITY:-$(find_identity "-p codesigning" \
 INSTALLER_IDENTITY="${INSTALLER_IDENTITY:-$(find_identity "" \
     "Mac Installer Distribution" "3rd Party Mac Developer Installer")}"
 PROFILE="${PROVISIONING_PROFILE:-}"
-APP="dist/AppStore/ClipStack.app"
-PKG="dist/AppStore/ClipStack.pkg"
+APP="dist/AppStore/Sill.app"
+PKG="dist/AppStore/Sill.pkg"
 
 missing=()
 [[ -z "$SIGN_IDENTITY" ]] && missing+=("an Apple Distribution certificate (or set SIGN_IDENTITY)")
@@ -77,7 +77,7 @@ fi
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
 
 echo "Signing…"
-cp Resources/ClipStack-AppStore.entitlements "$WORK/app.entitlements"
+cp Resources/Sill-AppStore.entitlements "$WORK/app.entitlements"
 plutil -insert com\\.apple\\.application-identifier -string "$APP_ID" "$WORK/app.entitlements"
 plutil -insert com\\.apple\\.developer\\.team-identifier -string "$TEAM_ID" "$WORK/app.entitlements"
 codesign --force --options runtime --timestamp \

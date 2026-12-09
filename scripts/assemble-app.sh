@@ -1,4 +1,4 @@
-# Compiles ClipStack and assembles an unsigned app bundle. Sourced by build-app.sh and
+# Compiles Sill and assembles an unsigned app bundle. Sourced by build-app.sh and
 # build-appstore.sh, which sign and package it.
 #
 # Usage: assemble_app <path to .app> <build folder> [extra swift build flags…]
@@ -17,7 +17,7 @@ assemble_app() {
     min_macos="$(plutil -extract LSMinimumSystemVersion raw Resources/Info.plist)"
     sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
     if (( ${sdk_version%%.*} < 26 )); then
-        echo "Building ClipStack needs the macOS 26 SDK or later (Xcode 26)." >&2
+        echo "Building Sill needs the macOS 26 SDK or later (Xcode 26)." >&2
         exit 1
     fi
     local flags=(
@@ -29,7 +29,7 @@ assemble_app() {
     swift build -c release --scratch-path "$scratch" "${flags[@]}"
     local bin
     bin="$(swift build -c release --scratch-path "$scratch" "${flags[@]}" --show-bin-path)"
-    if ! vtool -show-build "$bin/ClipStack" | grep -q "sdk $sdk_version"; then
+    if ! vtool -show-build "$bin/Sill" | grep -q "sdk $sdk_version"; then
         echo "The app did not record SDK $sdk_version, so it would not get Liquid Glass." >&2
         exit 1
     fi
@@ -37,7 +37,7 @@ assemble_app() {
     echo "Assembling the app…"
     rm -rf "$app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-    cp "$bin/ClipStack" "$app/Contents/MacOS/ClipStack"
+    cp "$bin/Sill" "$app/Contents/MacOS/Sill"
     cp Resources/Info.plist "$app/Contents/Info.plist"
 
     local icons

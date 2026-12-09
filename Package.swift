@@ -2,21 +2,21 @@
 import PackageDescription
 
 let package = Package(
-    name: "ClipStack",
+    name: "Sill",
     platforms: [.macOS(.v14)],
     targets: [
         .target(
-            name: "ClipStackKit",
+            name: "SillKit",
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .executableTarget(
-            name: "ClipStack",
-            dependencies: ["ClipStackKit"],
+            name: "Sill",
+            dependencies: ["SillKit"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
-            name: "ClipStackKitTests",
-            dependencies: ["ClipStackKit"],
+            name: "SillKitTests",
+            dependencies: ["SillKit"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]

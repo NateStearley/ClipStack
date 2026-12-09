@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/ClipStack.app and dist/ClipStack.dmg, for downloading directly.
+# Builds dist/Sill.app and dist/Sill.dmg, for downloading directly.
 # For the Mac App Store version, use build-appstore.sh.
 #
 # Without SIGN_IDENTITY, an "Apple Development" certificate is used if you have one, so
@@ -17,8 +17,8 @@ if [[ -z "${SIGN_IDENTITY:-}" ]]; then
     SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 fi
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
-APP="dist/ClipStack.app"
-DMG="dist/ClipStack.dmg"
+APP="dist/Sill.app"
+DMG="dist/Sill.dmg"
 
 if [[ -n "$NOTARY_PROFILE" && "$SIGN_IDENTITY" != "Developer ID"* ]]; then
     echo "Notarizing needs SIGN_IDENTITY set to a Developer ID certificate." >&2
@@ -44,8 +44,8 @@ notarize() {
 
 if [[ -n "$NOTARY_PROFILE" ]]; then
     echo "Notarizing the app…"
-    ditto -c -k --keepParent "$APP" "$WORK/ClipStack.zip"
-    notarize "$WORK/ClipStack.zip"
+    ditto -c -k --keepParent "$APP" "$WORK/Sill.zip"
+    notarize "$WORK/Sill.zip"
     xcrun stapler staple "$APP"
 fi
 
@@ -53,7 +53,7 @@ echo "Creating the disk image…"
 mkdir "$WORK/dmg"
 cp -R "$APP" "$WORK/dmg/"
 ln -s /Applications "$WORK/dmg/Applications"
-hdiutil create -quiet -volname ClipStack -srcfolder "$WORK/dmg" -format UDZO "$DMG"
+hdiutil create -quiet -volname Sill -srcfolder "$WORK/dmg" -format UDZO "$DMG"
 
 if [[ "$SIGN_IDENTITY" == "Developer ID"* ]]; then
     codesign --timestamp --sign "$SIGN_IDENTITY" "$DMG"

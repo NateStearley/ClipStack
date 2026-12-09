@@ -4,7 +4,9 @@ import os
 
 /// Connects `CursorFinder` to the running apps through the Accessibility API.
 enum CaretLocator {
-    private static let log = Logger(subsystem: "ClipStack", category: "placement")
+    private static let log = Logger(
+        subsystem: "io.github.natestearley.ClipStack", category: "placement"
+    )
 
     /// Where the user last clicked in another app, in AppKit coordinates.
     private static var lastClick: (location: CGPoint, time: Date)?

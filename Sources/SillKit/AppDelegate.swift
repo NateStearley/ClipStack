@@ -5,7 +5,7 @@ import os
 
 /// Wires the app together and runs the menu bar item.
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private let log = Logger(subsystem: "ClipStack", category: "app")
+    private let log = Logger(subsystem: "io.github.natestearley.ClipStack", category: "app")
     private let store = HistoryStore()
     private lazy var monitor = ClipboardMonitor(store: store)
     private lazy var picker = PickerController(store: store, monitor: monitor)
@@ -31,7 +31,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(
-            systemSymbolName: "list.clipboard", accessibilityDescription: "ClipStack"
+            systemSymbolName: "list.clipboard", accessibilityDescription: "Sill"
         )
         let menu = NSMenu()
         menu.delegate = self
@@ -102,7 +102,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
         let quit = menu.addItem(
-            withTitle: "Quit ClipStack",
+            withTitle: "Quit Sill",
             action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"
         )
         quit.image = symbol("xmark.rectangle")

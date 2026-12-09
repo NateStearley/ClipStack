@@ -1,4 +1,4 @@
-# ClipStack
+# Sill – Clipboard Manager
 
 Windows did something right for a change. Miss the windows style clipboard history when using your Mac? No longer!
 
@@ -24,7 +24,7 @@ It keeps the last 25 copies (text, formatted text, images, and files).
 
 **Program is currently being approved for download on Mac**
 
-1. Open `ClipStack.dmg` and drag ClipStack into Applications.
+1. Open `Sill.dmg` and drag Sill into Applications.
 2. Open it. A clipboard icon appears in the menu bar.
 3. Allow it in **System Settings → Privacy & Security → Accessibility**. This lets it
    find your text cursor and paste for you.
@@ -43,7 +43,7 @@ To have it start automatically, choose **Start at Login** from the menu bar icon
 - History is held in memory only. Quitting or restarting clears it.
 - The position of your latest click is also held in memory, to help place the list.
 - Clipboard content is never uploaded. The one use of the network is website icons:
-  when you copy a link, ClipStack asks that site for its icon, so the
+  when you copy a link, Sill asks that site for its icon, so the
   site sees a visit from your internet address. The link's path and query are not
   sent, and addresses on your local network are skipped. To stop all requests, turn off
   **Show Website Icons** in the menu bar.

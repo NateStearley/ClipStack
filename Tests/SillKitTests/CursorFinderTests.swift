@@ -1,7 +1,7 @@
 import CoreFoundation
 import CoreGraphics
 import Testing
-@testable import ClipStackKit
+@testable import SillKit
 
 /// A stand-in for an element of another app, supporting only what a test gives it.
 private final class FakeNode: AccessibilityNode {

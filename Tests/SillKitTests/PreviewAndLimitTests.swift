@@ -1,6 +1,6 @@
 import AppKit
 import Testing
-@testable import ClipStackKit
+@testable import SillKit
 
 private func pngData(width: Int, height: Int) throws -> Data {
     let bitmap = try #require(NSBitmapImageRep(

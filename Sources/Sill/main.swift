@@ -1,5 +1,5 @@
 import AppKit
-import ClipStackKit
+import SillKit
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Testing
-@testable import ClipStackKit
+@testable import SillKit
 
 /// A private pasteboard, so tests never touch the user's real clipboard.
 private func scratchPasteboard() -> NSPasteboard {

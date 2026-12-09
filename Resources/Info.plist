@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>ClipStack</string>
+    <string>Sill</string>
     <key>CFBundleDisplayName</key>
-    <string>ClipStack</string>
+    <string>Sill</string>
     <key>CFBundleExecutable</key>
-    <string>ClipStack</string>
+    <string>Sill</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.natestearley.ClipStack</string>
     <key>CFBundlePackageType</key>

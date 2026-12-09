@@ -48,3 +48,5 @@ To have it start automatically, choose **Start at Login** from the menu bar icon
   sent, and addresses on your local network are skipped. To stop all requests, turn off
   **Show Website Icons** in the menu bar.
 - Copies that password managers mark as private are not recorded.
+
+The full [privacy policy](PRIVACY.md) has the details.

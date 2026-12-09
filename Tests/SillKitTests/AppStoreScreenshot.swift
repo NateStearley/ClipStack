@@ -95,7 +95,7 @@ import Testing
             ClipItem(text: "https://en.wikipedia.org/wiki/Yosemite_National_Park"),
             ClipItem(kind: .files([pdf]), contents: [[.fileURL: Data(pdf.absoluteString.utf8)]]),
             ClipItem(text: "Meet at the trailhead at 7:30. Parking fills up early on Saturdays."),
-            ClipItem(text: "https://github.com/NateStearley/ClipStack"),
+            ClipItem(text: "https://www.recreation.gov/camping/campgrounds/232447"),
         ]
         entries.forEach(store.add)
 

@@ -29,6 +29,11 @@ final class PickerPanel: NSPanel {
     /// Shows `view` on a Liquid Glass background, or on the frosted material that
     /// macOS 14 and 15 use for their own popovers.
     func setRootView(_ view: some View) {
+        contentView = Self.background(containing: view)
+    }
+
+    /// `view` on the panel's background. Also used to draw the App Store screenshot.
+    static func background(containing view: some View) -> NSView {
         let host = NSHostingView(rootView: view)
         // The panel decides its own size.
         host.sizingOptions = []
@@ -44,9 +49,9 @@ final class PickerPanel: NSPanel {
             glass.layer?.cornerRadius = PickerMetrics.cornerRadius
             glass.layer?.cornerCurve = .continuous
             glass.layer?.masksToBounds = true
-            contentView = glass
+            return glass
         } else {
-            contentView = Self.frostedBackground(containing: host)
+            return frostedBackground(containing: host)
         }
     }
 

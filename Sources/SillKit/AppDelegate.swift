@@ -30,9 +30,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         if hotKey == nil { log.error("Could not register Command-Shift-V") }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(
-            systemSymbolName: "list.clipboard", accessibilityDescription: "Sill"
-        )
+        item.button?.image = MenuBarIcon.make()
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu

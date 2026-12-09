@@ -22,23 +22,50 @@ func draw(pixels: Int) -> Data {
         )
     }
 
-    NSGradient(
-        starting: NSColor(srgbRed: 0.36, green: 0.42, blue: 0.96, alpha: 1),
-        ending: NSColor(srgbRed: 0.18, green: 0.20, blue: 0.62, alpha: 1)
-    )!.draw(in: box(100, 100, 824, 824, 186), angle: -90)
+    func color(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, _ alpha: CGFloat = 1) -> NSColor {
+        NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
+    }
 
-    // The clipboard.
-    NSColor.white.setFill()
-    box(292, 220, 440, 548, 56).fill()
-    NSColor(srgbRed: 0.80, green: 0.83, blue: 0.98, alpha: 1).setFill()
-    box(402, 724, 220, 92, 34).fill()
+    // The wall.
+    let tile = box(100, 100, 824, 824, 186)
+    NSGradient(starting: color(0.64, 0.78, 0.70), ending: color(0.42, 0.58, 0.52))!
+        .draw(in: tile, angle: -90)
+    tile.addClip()
+    // The window and sill are laid out a little high; this centers them.
+    NSGraphicsContext.current!.cgContext.translateBy(x: 0, y: -32 * scale)
 
-    // The stack of entries, with the first one selected.
-    NSColor(srgbRed: 0.31, green: 0.36, blue: 0.90, alpha: 1).setFill()
-    box(344, 568, 336, 92, 26).fill()
-    NSColor(srgbRed: 0.80, green: 0.83, blue: 0.93, alpha: 1).setFill()
-    box(344, 438, 336, 92, 26).fill()
-    box(344, 308, 336, 92, 26).fill()
+    // The window: a white frame around sky.
+    color(0, 0, 0, 0.12).setFill()
+    box(270, 352, 500, 500, 44).fill()
+    color(0.99, 0.99, 0.97).setFill()
+    box(262, 364, 500, 500, 44).fill()
+    let glass = box(298, 400, 428, 428, 16)
+    NSGradient(starting: color(0.32, 0.58, 0.96), ending: color(0.74, 0.88, 1.0))!
+        .draw(in: glass, angle: -90)
+    // A soft reflection across the glass.
+    NSGraphicsContext.saveGraphicsState()
+    glass.addClip()
+    let shine = NSBezierPath()
+    shine.move(to: NSPoint(x: 298 * scale, y: 640 * scale))
+    shine.line(to: NSPoint(x: 520 * scale, y: 828 * scale))
+    shine.line(to: NSPoint(x: 610 * scale, y: 828 * scale))
+    shine.line(to: NSPoint(x: 298 * scale, y: 560 * scale))
+    shine.close()
+    color(1, 1, 1, 0.22).setFill()
+    shine.fill()
+    NSGraphicsContext.restoreGraphicsState()
+    // The crossbars.
+    color(0.99, 0.99, 0.97).setFill()
+    box(496, 400, 32, 428, 0).fill()
+    box(298, 598, 428, 32, 0).fill()
+
+    // The sill: much wider than the window, with a lit top and a shaded front.
+    color(0, 0, 0, 0.16).setFill()
+    box(176, 236, 672, 40, 20).fill()
+    color(0.64, 0.40, 0.22).setFill()
+    box(172, 262, 680, 70, 18).fill()
+    color(0.86, 0.62, 0.40).setFill()
+    box(172, 318, 680, 52, 18).fill()
 
     NSGraphicsContext.restoreGraphicsState()
     return bitmap.representation(using: .png, properties: [:])!

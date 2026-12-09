@@ -75,6 +75,9 @@ if [[ -n "${BUILD_NUMBER:-}" ]]; then
     plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$APP/Contents/Info.plist"
 fi
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+# A downloaded profile carries macOS's quarantine mark, which the App Store rejects
+# (error 91109). Remove it, and any other extended attribute, from every file.
+xattr -cr "$APP"
 
 echo "Signing…"
 cp Resources/Sill-AppStore.entitlements "$WORK/app.entitlements"
